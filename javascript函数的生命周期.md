@@ -33,7 +33,8 @@
 ## 函数对象的创建与函数调用的初始化过程
 
 ### 函数对象的创建
-  当 js 引擎遇见函数表达式，函数生命，匿名函数的时候，准确来讲是遇见 `function` 关键字的时候（以es5为基准），会创建一个函数对象，如果是个匿名函数，如果没有立马调用，会被垃圾回收给销毁。如果是函数表达式或函数声明的方式，会以表达式或声明式的 name 在当前所在的 oc 的变量环境里面添加一个绑定.
+  当 js 引擎遇见函数表达式，函数生命，匿名函数的时候，准确来讲是遇见 `function` 关键字的时候（以es5为基准），会创建一个函数对象，如果是个匿名函数，如果没有立马调用，会被垃圾回收给销毁。如果是函数表达式或函数声明的方式，会以表达式或声明式的 name 在当前所在的 oc 的变量环境里面添加一个绑定。
+  我们假定 `FormalParameterList` 为可选参数列表，`FunctionBody` 为函数体，`Scope` 为 词法环境 ，`Strict` 为布尔标记。
 
   + js 引擎会把函数参数（paramList）、函数体（functionBody）、和当前 oc 的词法环境（Scope）作为参数
 
@@ -47,8 +48,47 @@
 
   + 设定 F 的 `[[Scope]]` 内部属性为 Scope 的值，`[[Scope]]` 属性是干嘛用的，没错，这就是作用域链的关键之处，每次函数调用的时候创建的词法环境的外部引用，就是根据这个内部属性拿到的，认祖宗😂
 
-  + 回家吃饭，未完待续......
+  + 声明一个 names 列表容器，然后把传入的参数的字符串匹配后从左到右的顺序放入到这个列表容器，你可以把 names 想象为一个数组，然后一个一个的 `push`。
+  ```js
+    // 可以用以下代码表示
+    var params = 'arg1, arg2, arg3' // 形参字符
+    var names = []
+    var reg = /(,\s?)?([^,]+)/g
+    var match
 
+    while (match = reg.exec(params)) {
+      names.push(match[2])
+    }
+    // names [arg1, arg2, arg3]
+  ```
+
+  + 设定 F 的 `[[FormalParameters]]` 内部属性为 `names`。
+
+  + 设定 F 的 `[[Code]]` 内部属性为 `FunctionBody`。
+  ```js
+    // 我们可以写一个函数来获取函数体
+    function getFunBody (fun) {
+      const funStr = String(fun)
+      const regOne = /{([^{|^}])*(.|\s)*}/g
+      const regTwo = /[>|)].*/g
+      const regThr = /[)].*[>]/g
+
+      const complate = funStr.match(regOne)
+      const omitted = funStr.match(regTwo)
+
+      if (!complate && !omitted) return ''
+      if (complate) {
+        return complate[0].slice(1, complate[0].length - 1).trim()
+      }
+
+      if (omitted[0].match(regThr)) {
+        return omitted[0].replace(regThr, '').trim()
+      }
+      return omitted[0].replace(/>|\)g/, '').trim()
+    }
+  ```
+
+  +
 # 例子
 
 ### with 语句理解声明式和对象式环境记录项
@@ -67,7 +107,7 @@
 
   从上面的例子可以看到，我们能在 `with` 语句外面拿到 `insertWith` 这个变量，这从函数作用域来看，是不可能的，在函数外面怎么可能拿到函数内部的一个变量？Are you kidding me? 这就是为什么需要一个*变量环境*和*词法环境*，原因如下：
 
-  + 当 js 引擎执行到 `function test () { ... }` 的时候会创建一个函数对象并保持到全局环境的环境记录项（这里是对象式环境记录项，但与本测试案例毫无关系）里面。
+  + 当 js 引擎执行到 `function test () { ... }` 的时候会创建一个函数对象并保持到全局环境的环境记录项（这里是对象式环境记录项，但与本测试案例无关）里面。
 
   + 当这个名为 test 的函数对象创建完成后，js 引擎继续执行直到遇见 `test()` ，这是一个函数调用，那么引擎会创建一个新的 ec，并入栈（执行环境栈）。
 
